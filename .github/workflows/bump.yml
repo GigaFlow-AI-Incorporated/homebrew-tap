@@ -1,0 +1,51 @@
+name: Auto-bump gigaflow formula
+
+# Checks PyPI for a newer gigaflow release and commits the url+sha256 bump
+# straight to main. Runs daily and on demand (Actions tab → Run workflow).
+on:
+  schedule:
+    - cron: "17 14 * * *"   # daily ~14:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve latest PyPI sdist
+        id: r
+        run: |
+          set -euo pipefail
+          latest=$(curl -fsSL https://pypi.org/pypi/gigaflow/json | jq -r '.info.version')
+          rel=$(curl -fsSL "https://pypi.org/pypi/gigaflow/${latest}/json")
+          url=$(printf '%s' "$rel" | jq -r '.urls[] | select(.packagetype=="sdist") | .url')
+          sha=$(printf '%s' "$rel" | jq -r '.urls[] | select(.packagetype=="sdist") | .digests.sha256')
+          current=$(sed -nE 's#.*gigaflow-([0-9]+\.[0-9]+\.[0-9]+)\.tar\.gz.*#\1#p' Formula/gigaflow.rb | head -1)
+          [ -n "$url" ] && [ -n "$sha" ] || { echo "::error::no sdist published for $latest"; exit 1; }
+          {
+            echo "latest=$latest"
+            echo "current=$current"
+            echo "url=$url"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
+          echo "PyPI latest=$latest, formula at=$current"
+
+      - name: Bump and commit if newer
+        if: steps.r.outputs.latest != steps.r.outputs.current
+        env:
+          LATEST: ${{ steps.r.outputs.latest }}
+          URL: ${{ steps.r.outputs.url }}
+          SHA: ${{ steps.r.outputs.sha }}
+        run: |
+          set -euo pipefail
+          sed -i -E "s#^  url \".*\"#  url \"${URL}\"#"       Formula/gigaflow.rb
+          sed -i -E "s#^  sha256 \".*\"#  sha256 \"${SHA}\"#" Formula/gigaflow.rb
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -aqm "gigaflow ${LATEST}"
+          git push
+          echo "Bumped formula to ${LATEST}."
