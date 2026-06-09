@@ -3,8 +3,8 @@ class Gigaflow < Formula
 
   desc "Connect agent traces to GigaFlow and analyze them"
   homepage "https://gigaflow.io"
-  url "https://files.pythonhosted.org/packages/00/61/c09fe55d6d1f7a4d2454916f934eb3db213642b4a7f7a91f4a6a74cbe6ca/gigaflow-0.3.1.tar.gz"
-  sha256 "047751b2f311050e8b7cc96f06cb6800f8a919dfe6e842664b59165f48d477f1"
+  url "https://files.pythonhosted.org/packages/43/b3/78d7709fb1a2c27bd5d83e79a87c660693188e74472a669c3009d7c8eecb/gigaflow-0.4.3.tar.gz"
+  sha256 "aa692468571f14ad4a232ea899b29c935fe140cdfa838f8e8a9f6b8f8afec8a5"
   license "Apache-2.0"
 
   depends_on "python@3.12"
